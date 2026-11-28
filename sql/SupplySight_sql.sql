@@ -142,3 +142,210 @@ SELECT
     ROUND(((total_profit / NULLIF(total_revenue, 0)) * 100)::numeric, 2) AS profit_margin_percentage
 FROM yearly_metrics
 ORDER BY order_year ASC;
+
+-- 9. Quarterly Performance Analysis
+/* 
+1. Year
+2. Quarter (Q1, Q2, Q3, Q4)
+3. Total revenue
+4. Total profit
+5. Unique orders
+6. Profit margin percentage */
+
+with quarterly_metrics as (
+	Select 
+		Extract(Year from To_timestamp("order date (DateOrders)", 'MM/DD/YYYY HH24:MI'))::int as year,
+		Extract(Quarter from to_timestamp("order date (DateOrders)",'MM/DD/YYYY HH24:MI'))::INT as quarter_num,
+		SUM("Sales") as total_revenue,
+		SUM("Order Profit Per Order") as total_profit,
+		count(distinct "Order Id") as unique_orders
+	From dataco
+	group by 1,2
+)
+
+Select
+	YEAR as "Year",
+	'Q' || quarter_num as "Quarter",
+	Round(total_revenue::numeric,2) as "Revenue",
+	Round(total_profit::numeric,2) as "Profit",
+	unique_orders as "Orders",
+	Round(((total_profit / NULLIF(total_revenue,0))*100)::numeric,2) as "Profit Margin"
+
+From quarterly_metrics
+order by year asc,quarter_num asc
+
+--10. Top Performing Month in Each Year
+/* 
+1. Year
+2. Month
+3. Monthly revenue
+4. Monthly profit
+5. Profit margin percentage
+6. Revenue rank within that year */
+
+with monthly_metrix As (
+	Select 
+		Extract(year from to_timestamp("order date (DateOrders)",'MM/DD/YYYY HH24:MI'))::int as year,
+	 	Extract(Month from to_timestamp("order date (DateOrders)",'MM/DD/YYYY HH24:MI'))::int as month_num,
+		Round(sum("Sales")::numeric,2) as total_revenue,
+		Round(sum("Order Profit Per Order")::numeric,2) as total_profit,
+		to_char(to_timestamp("order date (DateOrders)", 'MM/DD/YYYY HH24:MI'),'Month') as month_name
+	From dataco
+	group by 1,2,5
+),
+ranked_month as (
+	Select 
+		year,
+		trim(month_name) as month,
+		round(total_revenue::numeric,2) as monthly_revenue,
+		round(total_profit::numeric,2) as monthly_porift,
+		round(((total_profit / Nullif(total_revenue,0)) * 100)::numeric,2) as profit_margin_percentage,
+		rank () over (partition by year order by total_revenue desc) as revenue_rank
+	From monthly_metrix
+)
+
+Select 
+	year as "Year",
+	month as "Month",
+	monthly_revenue as "Monthly Revenue",
+	monthly_porift as "Monthly Profit",
+	profit_margin_percentage as "Profit Margin",
+	revenue_rank as "Revenue Rank"
+From ranked_month
+where revenue_rank = 1
+order by year asc
+
+--11. Product Performance Analysis
+/* 1. Product ID
+2. Product Name
+3. Total Revenue
+4. Total Profit
+5. Total Quantity Sold
+6. Number of Unique Orders
+7. Profit Margin Percentage */
+
+With product_metrix as (
+	Select 
+		"Product Card Id" as product_id,
+		"Product Name" as product_name,
+		Sum("Sales") as total_revenue,
+		Sum("Order Profit Per Order") as total_profit,
+		Sum("Order Item Quantity") as total_quantity_sold,
+		count(distinct "Order Id") as unique_orders
+	From dataco
+	group by 1,2
+)
+
+Select 
+	product_id as "Product ID",
+	product_name AS "Product Name",
+    ROUND(total_revenue::numeric, 2) AS "Total Revenue",
+    ROUND(total_profit::numeric, 2) AS "Total Profit",
+    total_quantity_sold AS "Total Quantity Sold",
+    unique_orders AS "Unique Orders",
+    ROUND(((total_profit / NULLIF(total_revenue, 0)) * 100)::numeric, 2) AS "Profit Margin"
+FROM product_metrix
+ORDER BY total_revenue DESC
+LIMIT 10
+
+--12. Loss-Making Products Analysis
+/* 
+1. Product ID
+2. Product Name
+3. Total Revenue
+4. Total Profit
+5. Total Quantity Sold
+6. Profit Margin Percentage
+7. Profit per Unit
+ */
+
+With product_metrix as (
+	Select 
+		"Product Card Id" as product_id,
+		"Product Name" as product_name,
+		Sum("Sales") as total_revenue,
+		Sum("Order Profit Per Order") as total_profit,
+		Sum("Order Item Quantity") as total_quantity_sold,
+		count(distinct "Order Id") as unique_orders
+	From dataco
+	group by 1,2
+	HAVING SUM("Order Profit Per Order") < 0
+)
+
+Select 
+	product_id as "Product ID",
+	product_name AS "Product Name",
+    ROUND(total_revenue::numeric, 2) AS "Total Revenue",
+    ROUND(total_profit::numeric, 2) AS "Total Profit",
+    total_quantity_sold AS "Total Quantity Sold",
+    unique_orders AS "Unique Orders",
+    ROUND(((total_profit / NULLIF(total_revenue, 0)) * 100)::numeric, 2) AS "Profit Margin",
+	Round((total_profit / NULLIF(total_quantity_sold,0))::numeric,2) AS "Profit Per Unit"
+FROM product_metrix
+ORDER BY total_profit ASC
+
+limit 10
+
+--13. Category contribution to total revenue
+/* 
+1. Product Category ID
+2. Product Category Name
+3. Total Revenue
+4. Revenue Contribution Percentage
+5. Total Profit
+6. Total Quantity Sold
+7. Revenue Rank */
+
+
+WITH category_metrics AS (
+    SELECT
+        "Product Category Id" AS category_id,
+        TRIM("Category Name") AS category_name,
+        SUM("Sales") AS total_revenue,
+        SUM("Order Profit Per Order") AS total_profit,
+        SUM("Order Item Quantity") AS total_quantity_sold
+    FROM dataco
+    GROUP BY
+        "Product Category Id",
+        TRIM("Category Name")
+)
+SELECT
+    category_id,
+    category_name,
+    ROUND(total_revenue::numeric, 2) AS total_revenue,
+    ROUND(
+        (total_revenue / SUM(total_revenue) OVER () * 100)::numeric,
+        2
+    ) AS revenue_contribution_percentage,
+    ROUND(total_profit::numeric, 2) AS total_profit,
+    total_quantity_sold,
+    RANK() OVER (ORDER BY total_revenue DESC) AS revenue_rank
+FROM category_metrics
+ORDER BY total_revenue DESC;
+
+--14. Regional sales performance
+/* 
+1. Order Region
+2. Order Country
+3. Sales
+4. Order Profit Per Order
+5. Order Id
+6. Order Item Quantity */
+
+
+SELECT
+    "Order Region" AS region,
+    COUNT(DISTINCT "Order Country") AS unique_countries,
+    ROUND(SUM("Sales")::numeric, 2) AS total_revenue,
+    ROUND(SUM("Order Profit Per Order")::numeric, 2) AS total_profit,
+    COUNT(DISTINCT "Order Id") AS unique_orders,
+    SUM("Order Item Quantity") AS total_quantity_sold,
+    ROUND(
+        (SUM("Order Profit Per Order") /
+        NULLIF(SUM("Sales"), 0) * 100)::numeric,
+        2
+    ) AS profit_margin_percentage
+FROM dataco
+GROUP BY "Order Region"
+ORDER BY total_revenue DESC;
+

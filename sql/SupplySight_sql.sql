@@ -349,3 +349,259 @@ FROM dataco
 GROUP BY "Order Region"
 ORDER BY total_revenue DESC;
 
+--15. Country-level performance
+/* 
+1. Group the data by "Order Country".
+2. Calculate total revenue.
+3. Calculate total profit.
+4. Calculate unique orders.
+5. Calculate unique customers.
+6. Calculate total quantity sold.
+7. Calculate profit margin percentage.
+8. Return the top 15 countries by revenue. */
+
+Select
+	"Order Country" as order_country,
+	Round(Sum("Sales")::numeric,2) as total_revenue,
+	round(sum("Order Profit Per Order")::numeric,2) as total_profit,
+	count(distinct "Order Id") as unique_orders,
+	count(distinct "Customer Id") as unique_customers,
+	round(sum("Order Item Quantity")::numeric,2) as total_quantity_sold,
+	round((SUM("Order Profit Per Order") / NULLIF(SUM("Sales"), 0) * 100)::numeric, 
+        2
+    ) AS profit_margin_pct
+
+From dataco
+group by "Order Country"
+order by total_revenue desc
+limit 15
+
+--16. Customer segmentation by purchasing behaviour
+/* Calculate:
+- Customer ID
+- Total revenue per customer
+- Total profit per customer
+- Unique orders per customer
+- Average order value per customer
+- Customer segment
+- Number of customers
+- Total revenue
+- Total profit
+- Average customer revenue
+- Average orders per customer */
+
+WITH customer_metrics AS (
+    SELECT 
+        "Customer Id" AS customer_id,
+        SUM("Sales") AS total_revenue,
+        SUM("Order Profit Per Order") AS total_profit,
+        COUNT(DISTINCT "Order Id") AS unique_orders,
+        SUM("Sales") / NULLIF(COUNT(DISTINCT "Order Id"), 0) AS avg_order_value
+    FROM 
+        dataco
+    GROUP BY 
+        "Customer Id"
+),
+customer_segments AS (
+    SELECT 
+        customer_id,
+        total_revenue,
+        total_profit,
+        unique_orders,
+        avg_order_value,
+        CASE 
+            WHEN total_revenue >= 2000 THEN 'High Value'
+            WHEN total_revenue >= 1000 AND total_revenue < 2000 THEN 'Medium Value'
+            ELSE 'Low Value'
+        END AS customer_segment
+    FROM 
+        customer_metrics
+)
+SELECT 
+    customer_segment,
+    COUNT(customer_id) AS number_of_customers,
+    ROUND(SUM(total_revenue)::numeric, 2) AS total_revenue,
+    ROUND(SUM(total_profit)::numeric, 2) AS total_profit,
+    ROUND(AVG(total_revenue)::numeric, 2) AS avg_customer_revenue,
+    ROUND(AVG(unique_orders)::numeric, 2) AS avg_orders_per_customer
+FROM 
+    customer_segments
+GROUP BY 
+    customer_segment
+ORDER BY 
+    total_revenue DESC;
+
+--17.Customer retention and repeat purchase analysis
+/* 1. Customer count.
+2. Total revenue.
+3. Total profit.
+4. Average revenue per customer.
+5. Average orders per customer.
+6. Percentage contribution to total revenue. */
+
+WITH customer_metrics AS (
+    SELECT 
+        "Customer Id" AS customer_id,
+        SUM("Sales") AS total_revenue,
+        SUM("Order Profit Per Order") AS total_profit,
+        COUNT(DISTINCT "Order Id") AS unique_orders
+    FROM 
+        dataco
+    GROUP BY 
+        "Customer Id"
+),
+customer_groups AS (
+    SELECT 
+        customer_id,
+        total_revenue,
+        total_profit,
+        unique_orders,
+        CASE 
+            WHEN unique_orders = 1 THEN 'One-time customers'
+            ELSE 'Repeat customers'
+        END AS customer_type
+    FROM 
+        customer_metrics
+)
+SELECT 
+    customer_type,
+    COUNT(customer_id) AS customer_count,
+    ROUND(SUM(total_revenue)::numeric, 2) AS total_revenue,
+    ROUND(SUM(total_profit)::numeric, 2) AS total_profit,
+    ROUND(AVG(total_revenue)::numeric, 2) AS avg_revenue_per_customer,
+    ROUND(AVG(unique_orders)::numeric, 2) AS avg_orders_per_customer,
+    ROUND(
+        (SUM(total_revenue) / SUM(SUM(total_revenue)) OVER () * 100)::numeric, 
+        2
+    ) AS revenue_contribution_pct
+FROM 
+    customer_groups
+GROUP BY 
+    customer_type
+ORDER BY 
+    total_revenue DESC;
+
+--18. Shipping performance analysis
+/* 
+1. Shipping Mode
+2. Total Orders
+3. Total Revenue
+4. Average Days for Shipping (Real)
+5. Average Days for Shipment (Scheduled)
+6. Number of Late Deliveries
+7. Late Delivery Percentage */
+
+WITH order_level_shipping AS (
+    SELECT 
+        "Order Id" AS order_id,
+        "Shipping Mode" AS shipping_mode,
+        SUM("Sales") AS order_revenue,
+        MAX("Days for shipping (real)") AS days_real,
+        MAX("Days for shipment (scheduled)") AS days_scheduled,
+        MAX("Late_delivery_risk") AS is_late
+    FROM 
+        dataco
+    GROUP BY 
+        "Order Id",
+        "Shipping Mode"
+)
+SELECT 
+    shipping_mode,
+    COUNT(order_id) AS total_orders,
+    ROUND(SUM(order_revenue)::numeric, 2) AS total_revenue,
+    ROUND(AVG(days_real)::numeric, 2) AS avg_days_shipping_real,
+    ROUND(AVG(days_scheduled)::numeric, 2) AS avg_days_shipment_scheduled,
+    SUM(is_late) AS number_of_late_deliveries,
+    ROUND((SUM(is_late)::numeric / NULLIF(COUNT(order_id), 0)) * 100, 2) AS late_delivery_pct
+FROM 
+    order_level_shipping
+GROUP BY 
+    shipping_mode
+ORDER BY 
+    total_orders DESC;
+
+--19 . Actual vs Scheduled delivery performance
+/* 
+1. Total orders.
+2. Average actual shipping days.
+3. Average scheduled shipping days.
+4. Average delivery delay in days.
+5. Number of orders delivered late.
+6. Number of orders delivered on time or early.
+7. Percentage of orders delivered late.
+ */
+
+
+WITH order_level_shipping AS (
+    SELECT 
+        "Order Id" AS order_id,
+        "Shipping Mode" AS shipping_mode,
+        MAX("Days for shipping (real)") AS actual_days,
+        MAX("Days for shipment (scheduled)") AS scheduled_days
+    FROM 
+        dataco_supply_chain
+    GROUP BY 
+        "Order Id",
+        "Shipping Mode"
+)
+SELECT 
+    shipping_mode,
+    COUNT(order_id) AS total_orders,
+    ROUND(AVG(actual_days)::numeric, 2) AS avg_actual_shipping_days,
+    ROUND(AVG(scheduled_days)::numeric, 2) AS avg_scheduled_shipping_days,
+    ROUND(AVG(actual_days - scheduled_days)::numeric, 2) AS avg_delivery_delay_days,
+    SUM(CASE WHEN actual_days > scheduled_days THEN 1 ELSE 0 END) AS orders_delivered_late,
+    SUM(CASE WHEN actual_days <= scheduled_days THEN 1 ELSE 0 END) AS orders_on_time_or_early,
+    ROUND(
+        (SUM(CASE WHEN actual_days > scheduled_days THEN 1 ELSE 0 END)::numeric 
+         / NULLIF(COUNT(order_id), 0)) * 100, 
+        2
+    ) AS pct_orders_delivered_late
+FROM 
+    order_level_shipping
+GROUP BY 
+    shipping_mode
+ORDER BY 
+    total_orders DESC;
+
+--20. Late Delivery Analysis by Region
+/* 
+1. Total unique orders per region.
+2. Number of late orders.
+3. Number of on-time or early orders.
+4. Late-delivery percentage.
+5. Average actual shipping days.
+6. Average scheduled shipping days.
+7. Average delivery delay in days. */
+
+WITH order_level_shipping AS (
+    SELECT 
+        "Order Id" AS order_id,
+        "Order Region" AS order_region,
+        MAX("Days for shipping (real)") AS actual_days,
+        MAX("Days for shipment (scheduled)") AS scheduled_days
+    FROM 
+        dataco_supply_chain
+    GROUP BY 
+        "Order Id",
+        "Order Region"
+)
+SELECT 
+    order_region,
+    COUNT(order_id) AS total_unique_orders,
+    SUM(CASE WHEN actual_days > scheduled_days THEN 1 ELSE 0 END) AS late_orders,
+    SUM(CASE WHEN actual_days <= scheduled_days THEN 1 ELSE 0 END) AS on_time_or_early_orders,
+    ROUND(
+        (SUM(CASE WHEN actual_days > scheduled_days THEN 1 ELSE 0 END)::numeric 
+         / NULLIF(COUNT(order_id), 0)) * 100, 
+        2
+    ) AS late_delivery_pct,
+    ROUND(AVG(actual_days)::numeric, 2) AS avg_actual_shipping_days,
+    ROUND(AVG(scheduled_days)::numeric, 2) AS avg_scheduled_shipping_days,
+    ROUND(AVG(actual_days - scheduled_days)::numeric, 2) AS avg_delivery_delay_days
+FROM 
+    order_level_shipping
+GROUP BY 
+    order_region
+ORDER BY 
+    total_unique_orders DESC;

@@ -1,120 +1,34 @@
 # SupplySight 
+### End-to-End Supply Chain Analytics & Intelligence
 
-**Turning supply chain data into actionable business intelligence through analytics, demand forecasting, inventory planning, and logistics optimization.**
+SupplySight is a data analytics project built using the **DataCo Smart Supply Chain Dataset**. It focuses on analyzing sales, products, customers, profitability, and logistics performance to generate actionable business insights.
 
-SupplySight is an end-to-end Supply Chain Analytics project designed to transform raw supply chain data into meaningful business insights. It focuses on understanding sales performance, identifying profitability drivers, analyzing delivery efficiency, forecasting demand, and developing data-driven inventory and logistics strategies.
+### Tech Stack
+- **Python:** Data preprocessing, cleaning, and EDA
+- **Pandas & NumPy:** Data manipulation
+- **Matplotlib & Seaborn:** Data visualization
+- **PostgreSQL & SQL:** Database management and business analysis
+- **Power BI:** Interactive dashboards
+- **Jupyter Notebook:** Data analysis
 
-The project combines **Python, SQL (PostgreSQL), Exploratory Data Analysis, Machine Learning, and Power BI** to demonstrate how data analytics can support real-world supply chain and operational decision-making.
+### Project Workflow
+1. Data cleaning and preprocessing using Python.
+2. Exploratory Data Analysis (EDA) to identify trends and patterns.
+3. Storing and managing processed data in PostgreSQL.
+4. SQL queries for business analysis and KPI calculations.
+5. Building interactive Power BI dashboards.
 
----
+### Power BI Dashboards
+The project includes five interactive dashboard pages:
 
-## Objectives
+1. **Executive Overview** — Overall business performance.
+2. **Sales Analysis** — Revenue, discounts, and profitability.
+3. **Product & Demand** — Product performance and demand trends.
+4. **Shipping & Logistics** — Delivery performance and logistics efficiency.
+5. **Customer Analysis** — Customer segments and geographical distribution.
 
-- Analyze historical sales, order, product, and customer data to identify business trends.
-- Evaluate product, category, and regional sales performance.
-- Identify factors affecting profitability and operational efficiency.
-- Analyze shipping performance, delivery delays, and logistics bottlenecks.
-- Develop demand forecasting models to anticipate future product demand.
-- Build inventory planning strategies to improve stock management.
-- Develop interactive dashboards for monitoring key supply chain KPIs.
+### Key Metrics
+Total Sales, Total Orders, Profit, Profit Margin, Average Order Value, Products Sold, Customer Count, Discounts, Late Delivery Rate, and Shipping Performance.
 
----
-
-## Dataset
-
-**Dataset:** DataCo Smart Supply Chain Dataset
-
-The project uses the DataCo Smart Supply Chain dataset, containing historical transactional and operational information across multiple supply chain activities.
-
-Key dataset information:
-
-- Order and customer information
-- Product and category details
-- Sales, discounts, and profitability
-- Order quantities and pricing
-- Shipping modes and delivery performance
-- Market and geographical information
-- Department and regional data
-
-**Dataset source:** [DataCo Smart Supply Chain Dataset — Kaggle](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis)
-
----
-
-## 🛠️ Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Data analysis and preprocessing |
-| Pandas & NumPy | Data manipulation |
-| Matplotlib & Seaborn | Data visualization |
-| Scikit-learn | Machine learning and forecasting experiments |
-| PostgreSQL | Relational database and SQL analytics |
-| SQL | Business queries and KPI analysis |
-| Power BI | Interactive dashboards |
-| Jupyter Notebook | Exploratory analysis and experimentation |
-| Git & GitHub | Version control |
-
----
-
-## 📈 Key Performance Indicators (KPIs)
-
-The project aims to track the following supply chain KPIs:
-
-| KPI | Purpose |
-|---|---|
-| Total Revenue | Measure overall sales performance |
-| Total Orders | Measure order volume |
-| Total Profit | Evaluate profitability |
-| Profit Margin | Assess profitability relative to revenue |
-| Average Order Value | Understand purchasing value |
-| Average Order Quantity | Measure units purchased per order |
-| Discount Percentage | Evaluate discounting patterns |
-| Late Delivery Rate | Measure delivery reliability |
-| Average Shipping Duration | Evaluate logistics efficiency |
-| Forecast Accuracy | Evaluate demand prediction performance |
-| Reorder Point | Support replenishment decisions |
-
----
-
-## 🚀 Installation & Setup
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/YOUR_USERNAME/SupplySight.git
-
-cd SupplySight
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv venv
-```
-
-Activate it:
-
-**Windows**
-```bash
-venv\Scripts\activate
-```
-
-
-
-### 3. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure PostgreSQL
-
-- Install PostgreSQL.
-- Create a database named `Supply_Sight`.
-- Import the cleaned dataset.
-- Execute the SQL scripts in the `sql/` directory.
-
-### 5. Run the notebooks
-
-```bash
-jupyter notebook
+### Dataset
+[DataCo Smart Supply Chain Dataset — Kaggle](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis)

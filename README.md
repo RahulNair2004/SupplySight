@@ -7,7 +7,7 @@ SupplySight is a data analytics project built using the **DataCo Smart Supply Ch
 - **Python:** Data preprocessing, cleaning, and EDA
 - **Pandas & NumPy:** Data manipulation
 - **Matplotlib & Seaborn:** Data visualization
-- **PostgreSQL & SQL:** Database management and business analysis
+- **PostgreSQL:** Database management and business analysis
 - **Power BI:** Interactive dashboards
 - **Jupyter Notebook:** Data analysis
 
